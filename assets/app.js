@@ -35,7 +35,7 @@
   /* ---------- mini-markdown ---------- */
   const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\{\{(.+?)\}\}/g, '<code>$1</code>');
   function md(src) {
-    const L = src.trim().split('\n').map(l => l.trim());
+    const raw = src.trim().split('\n'), L = raw.map(l => l.trim());
     let out = '', i = 0;
     while (i < L.length) {
       const l = L[i];
@@ -43,7 +43,7 @@
       let m;
       if ((m = l.match(/^:::(exam|warn|tip|info|reveal)\s*(.*)$/))) {
         const body = []; i++;
-        while (i < L.length && L[i] !== ':::') body.push(L[i++]);
+        while (i < L.length && L[i] !== ':::') body.push(raw[i++]);
         i++;
         const titles = { exam: '🎯 Cai na prova', warn: '⚠️ Pegadinha', tip: '💡 Dica', info: 'ℹ️ Saiba' };
         out += m[1] === 'reveal'
@@ -52,6 +52,14 @@
         continue;
       }
       if (l.startsWith('>> ')) { out += '<div class="flow">' + l.slice(3).split('->').map(x => `<span>${inline(x.trim())}</span>`).join('<em>→</em>') + '</div>'; i++; continue; }
+      if (l === '~~~') {
+        const code = []; i++;
+        while (i < L.length && L[i] !== '~~~') code.push(raw[i++]);
+        i++;
+        out += `<pre>${esc(code.join('\n'))}</pre>`;
+        continue;
+      }
+      if (l.startsWith('### ')) { out += `<h4>${inline(l.slice(4))}</h4>`; i++; continue; }
       if (l.startsWith('## ')) { out += `<h3>${inline(l.slice(3))}</h3>`; i++; continue; }
       if (l.startsWith('|')) {
         const rows = [];
@@ -303,6 +311,16 @@
   const checkbox = (k, html) => `<label><input type="checkbox" data-k="${k}" ${S.checks[k] ? 'checked' : ''}><span>${html}</span></label>`;
   const bindChecks = el => $$('[data-k]', el).forEach(c => c.onchange = () => { if (c.checked) S.checks[c.dataset.k] = 1; else delete S.checks[c.dataset.k]; save(); });
 
+  function addToc(body) {
+    const hs = $$(':scope > h3', body);
+    if (hs.length < 3) return;
+    const nav = document.createElement('details');
+    nav.className = 'toc'; nav.open = true;
+    nav.innerHTML = '<summary>Nesta aula</summary>' + hs.map((h, n) => `<button data-t="${n}">${esc(h.textContent)}</button>`).join('');
+    body.prepend(nav);
+    $$('[data-t]', nav).forEach(b => b.onclick = () => hs[+b.dataset.t].scrollIntoView());
+  }
+
   function lessonView(el, m, i) {
     const l = m.lessons[i], key = lessonKey(m, i);
     const prev = i ? `#/m/${m.id}/${i - 1}` : `#/m/${m.id}`;
@@ -311,6 +329,7 @@
     <div class="card lesson-body">${md(l.body)}</div>
     ${l.widget ? `<div class="card"><h3 style="margin-top:0">🧪 Laboratório interativo</h3><div id="widget"></div></div>` : ''}
     <div class="row between"><a class="btn" href="${prev}">← Anterior</a><button class="btn ${S.lessons[key] ? 'on' : ''}" id="done">${S.lessons[key] ? '✓ Concluída' : 'Marcar como concluída'}</button><a class="btn primary" href="${nxt}" id="go">${i + 1 < m.lessons.length ? 'Concluir e avançar →' : 'Concluir e fazer o quiz →'}</a></div>`;
+    addToc($('.lesson-body', el));
     if (l.widget) WIDGETS[l.widget].render($('#widget', el));
     $('#done', el).onclick = () => { if (S.lessons[key]) delete S.lessons[key]; else S.lessons[key] = 1; save(); updateNav(); const b = $('#done', el); b.classList.toggle('on', !!S.lessons[key]); b.textContent = S.lessons[key] ? '✓ Concluída' : 'Marcar como concluída'; };
     $('#go', el).onclick = () => { S.lessons[key] = 1; save(); };
@@ -358,7 +377,7 @@
     const t = norm(term);
     const hits = [];
     M.forEach(m => m.lessons.forEach((l, i) => {
-      const plain = (l.title + ' ' + l.body).replace(/:::\w*|\*\*|\{\{|\}\}|\||>>/g, ' ').replace(/\s+/g, ' ');
+      const plain = (l.title + ' ' + l.body).replace(/:::\w*|~~~|###?|\*\*|\{\{|\}\}|\||>>/g, ' ').replace(/\s+/g, ' ');
       const p = norm(plain).indexOf(t);
       if (p >= 0) hits.push({ m, i, l, snip: plain.slice(Math.max(0, p - 60), p + 120) });
     }));

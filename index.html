@@ -23,7 +23,15 @@
 <button class="menu-btn" id="menu" aria-label="Menu">☰</button>
 
 <script>window.COURSE = { modules: [], pages: {}, triggers: [], plans: {} };
-COURSE.add = m => COURSE.modules.push(m);</script>
+COURSE.add = m => COURSE.modules.push(m);
+/* Anexa conteúdo sempre no fim, para preservar o progresso já salvo. */
+COURSE.deepen = (id, x) => {
+  const m = COURSE.modules.find(m => m.id === id);
+  (x.lessons || []).forEach((d, i) => { m.lessons[i].body = m.lessons[i].body.trim() + '\n' + d.body.trim(); m.lessons[i].min += d.min; });
+  m.lessons.push(...(x.extra || []));
+  m.cards.push(...(x.cards || []));
+  m.questions.push(...(x.questions || []));
+};</script>
 <script src="content/m01-fundamentos-iam.js"></script>
 <script src="content/m02-redes.js"></script>
 <script src="content/m03-compute.js"></script>
@@ -37,6 +45,19 @@ COURSE.add = m => COURSE.modules.push(m);</script>
 <script src="content/m11-dados-analytics.js"></script>
 <script src="content/m12-migracao-dr.js"></script>
 <script src="content/m13-custos.js"></script>
+<script src="content/deep/m01.js"></script>
+<script src="content/deep/m02.js"></script>
+<script src="content/deep/m03.js"></script>
+<script src="content/deep/m04.js"></script>
+<script src="content/deep/m05.js"></script>
+<script src="content/deep/m06.js"></script>
+<script src="content/deep/m07.js"></script>
+<script src="content/deep/m08.js"></script>
+<script src="content/deep/m09.js"></script>
+<script src="content/deep/m10.js"></script>
+<script src="content/deep/m11.js"></script>
+<script src="content/deep/m12.js"></script>
+<script src="content/deep/m13.js"></script>
 <script src="content/extras.js"></script>
 <script src="assets/widgets.js"></script>
 <script src="assets/app.js"></script>
